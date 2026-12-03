@@ -1,107 +1,99 @@
 # Advent of Code 2026 🎄🚂
 
-Soluciones en **Python 3** para **Advent of Code 2026**, con estructura tipada, validación automática contra ejemplos y tabla resumen con tiempos de ejecución.
+**Python 3** solutions for **Advent of Code 2026**, featuring a typed runner template, automatic test validation, and an aligned Unicode summary table with sub-millisecond timing.
 
-## Progreso (`6 / 24 ★`)
+## Progress (`6 / 24 ★`)
 
-| Día | Puzzle | Parte 1 | Parte 2 | Script |
-| :-: | :--- | --: | --: | :--- |
-| [01](#día-1-dusty-shed) | Dusty Shed | `100387260` | `259561484` | [`advent_2026_01.py`](01/advent_2026_01.py) |
-| [02](#día-2-fulminating-farmland) | Fulminating Farmland | `3600` | `5911` | [`advent_2026_02.py`](02/advent_2026_02.py) |
-| [03](#día-3-foggy-forest) | Foggy Forest | `283` | `947` | [`advent_2026_03.py`](03/advent_2026_03.py) |
+| Day | Puzzle | Status | Script |
+| :-: | :--- | :-: | :--- |
+| [01](#day-1-dusty-shed) | Dusty Shed | ★★ | [`advent_2026_01.py`](01/advent_2026_01.py) |
+| [02](#day-2-fulminating-farmland) | Fulminating Farmland | ★★ | [`advent_2026_02.py`](02/advent_2026_02.py) |
+| [03](#day-3-foggy-forest) | Foggy Forest | ★★ | [`advent_2026_03.py`](03/advent_2026_03.py) |
 
 ---
 
-## Ejecución
+## Running Solutions
 
-Todos los scripts comparten la misma interfaz CLI y pueden ejecutarse desde cualquier directorio:
+All 2026 scripts share the same CLI and can be executed from any working directory:
 
 ```bash
-python 2026/01/advent_2026_01.py             # Ejecuta todos los tests e inputs del día
-python 2026/01/advent_2026_01.py -q          # Solo tabla resumen final
-python 2026/01/advent_2026_01.py -p 1        # Solo Parte 1
+python 2026/01/advent_2026_01.py             # Run all tests and personal input
+python 2026/01/advent_2026_01.py -q          # Summary table only
+python 2026/01/advent_2026_01.py -p 1        # Part 1 only
 python 2026/01/advent_2026_01.py -f test_I.txt
 ```
 
-Para descargar enunciados e inputs automáticamente (requiere `AOC_SESSION` en `.env`):
+To fetch puzzle descriptions and personal inputs automatically (requires `AOC_SESSION` in `.env`):
 
 ```bash
-python aoc_fetch.py 4                # Descarga enunciado e input_I.txt del día 4
-python aoc_fetch.py 4 --puzzle-only  # Relee el enunciado tras desbloquear la Parte 2
+python aoc_fetch.py 4                # Fetch statement + input_I.txt for Day 4
+python aoc_fetch.py 4 --puzzle-only  # Re-read statement after unlocking Part 2
 ```
 
 ---
 
-## Día 1: Dusty Shed
+## Day 1: Dusty Shed
 
 **Script:** [`01/advent_2026_01.py`](01/advent_2026_01.py)
 
-### El problema
-Tenemos una lista de IDs numéricos de contenedores (uno por línea):
-- **Parte 1:** Encontrar los **3 IDs más frecuentes** y multiplicarlos entre sí.
-- **Parte 2:** Encontrar los **3 IDs menos frecuentes** y multiplicarlos entre sí.
+### Problem
+Given a list of numeric container IDs (one per line):
+- **Part 1:** Identify the **3 most common IDs** and multiply them together.
+- **Part 2:** Identify the **3 least common IDs** and multiply them together.
 
-### Ejemplo sencillo
-Con la lista de 21 contenedores del enunciado (`57`×6, `43`×5, `76`×4, `78`×3, `45`×2, `55`×1):
-- **Parte 1 (top 3):** `57 × 43 × 76 = 186276`
-- **Parte 2 (bottom 3):** `55 × 45 × 78 = 193050`
+### Simple Example
+With the 21-container example from the prompt (`57`×6, `43`×5, `76`×4, `78`×3, `45`×2, `55`×1):
+- **Part 1 (top 3):** `57 × 43 × 76 = 186276`
+- **Part 2 (bottom 3):** `55 × 45 × 78 = 193050`
 
-### Solución implementada
-- Se cuentan todas las apariciones en una sola pasada con `collections.Counter`.
-- Un único helper `_solve_extreme_ids` resuelve ambas partes:
-  - Parte 1 toma `counts.most_common(3)`.
-  - Parte 2 toma los 3 últimos invertidos: `counts.most_common()[:-4:-1]`.
-- Se multiplican los 3 IDs con `math.prod`.
-- **Complejidad:** `O(N)` para el conteo (`~0.3 ms` sobre 2.024 contenedores y 500 IDs únicos).
-
-### Resultados
-- **Parte 1:** `745 (7x) × 342 (6x) × 394 (6x)` = **`100387260`**
-- **Parte 2:** `871 (1x) × 367 (1x) × 812 (2x)` = **`259561484`**
+### Solution Approach
+- Count occurrences in a single `O(N)` pass with `collections.Counter`.
+- A shared `_solve_extreme_ids` helper handles both parts:
+  - Part 1 selects `counts.most_common(3)`.
+  - Part 2 selects the last 3 entries reversed: `counts.most_common()[:-4:-1]`.
+- Multiply the selected IDs using `math.prod`.
+- **Complexity:** `O(N)` counting (`< 1 ms` runtime).
 
 ---
 
-## Día 2: Fulminating Farmland
+## Day 2: Fulminating Farmland
 
 **Script:** [`02/advent_2026_02.py`](02/advent_2026_02.py)
 
-### El problema
-Un robot avanza siempre hacia delante por una fila infinita de balizas de 6 colores cíclicos: `r (0), o (1), y (2), g (3), b (4), v (5)`, empezando en `r`. Cada letra del programa indica el color de la **siguiente** baliza a la que debe avanzar (distancia de `1` a `6`; si pide el color actual, avanza `6`).
-- **Parte 1:** Calcular la distancia total siguiendo el programa en su orden original.
-- **Parte 2:** Reordenar las letras del programa eligiendo en cada turno, entre las letras restantes, la que haga avanzar al robot **lo más lejos posible** (priorizando distancia `6`, luego `5`, etc.).
+### Problem
+A robot moves strictly forward along an infinite repeating sequence of 6 colored waypoints: `r (0), o (1), y (2), g (3), b (4), v (5)`, starting at `r`. Each letter in the program tells the robot to move to the **next** waypoint of that color (distance `1..6`; requesting the current color advances `6`).
+- **Part 1:** Compute the total distance traveled following the program in its original order.
+- **Part 2:** Rearrange the letters of the program using a greedy rule: at every step, pick whichever remaining color moves the robot **the furthest** (distance `6`, then `5`, etc.). Compute the total distance.
 
-### Ejemplo sencillo
-- **Parte 1 (`obbvb` desde `r`):**
+### Simple Example
+- **Part 1 (`obbvb` starting at `r`):**
   `r→o (+1)`, `o→b (+3)`, `b→b (+6)`, `b→v (+1)`, `v→b (+5)` = **`16`**.
-- **Parte 2 (`rybryb` → `r:2, y:2, b:2`):**
-  Desde `r`, lo más lejano es `r (+6)` y repetir `r (+6)`; luego `b (+4)` y `b (+6)`; por último `y (+4)` y `y (+6)` → `rrbbyy` = **`32`**.
+- **Part 2 (`rybryb` → `r:2, y:2, b:2`):**
+  From `r`, pick `r (+6)` then `r (+6)`; next furthest is `b (+4)` then `b (+6)`; finally `y (+4)` then `y (+6)` → `rrbbyy` = **`32`**.
 
-### Solución implementada
-- **Parte 1:** Aritmética modular en `O(N)`:
+### Solution Approach
+- **Part 1:** Single `O(N)` pass with modular arithmetic:
   ```python
   step = (target - pos) % 6 or 6
   ```
-- **Parte 2:** Estrategia voraz (*greedy*) por bloques. Como las distancias a los 6 colores son todas distintas (`6..1`), nunca hay empates; y en cuanto caemos en un color, repetir ese mismo color siempre da la distancia máxima (`6`), así que consumimos todas sus `qty` copias de golpe:
-  $$\text{aporte} = \text{step} + 6 \cdot (\text{qty} - 1)$$
-  El bucle da como máximo **6 iteraciones** (una por color distinto presente), ejecutándose en `~65 µs`.
-
-### Resultados
-- **Parte 1:** **`3600`** (986 instrucciones, paso medio `3.65`)
-- **Parte 2:** **`5911`** (orden por bloques `r×183 → v×195 → g×143 → y×185 → o×280`, paso medio `5.99`)
+- **Part 2:** Greedy block consumption. From any position, the 6 colors have strictly distinct distances (`6..1`), so there are never ties; once a color is chosen, repeating that same color always yields the maximum distance (`6`), so all `qty` copies of that color are consumed back-to-back:
+  $$\text{contribution} = \text{step} + 6 \cdot (\text{qty} - 1)$$
+  The main loop runs at most **6 iterations** (one per distinct color present), finishing in microseconds.
 
 ---
 
-## Día 3: Foggy Forest
+## Day 3: Foggy Forest
 
 **Script:** [`03/advent_2026_03.py`](03/advent_2026_03.py)
 
-### El problema
-Dado un mapa 2D con árboles (`#`) y suelo (`.`):
-- **Parte 1:** Contar cuántos grupos de 4 árboles forman las esquinas de un **cuadrado alineado con la cuadrícula**.
-- **Parte 2:** Contar todos los cuadrados formados por 4 árboles permitiendo **cualquier rotación** (alineados e inclinados).
+### Problem
+Given a 2D grid of trees (`#`) and empty ground (`.`):
+- **Part 1:** Count how many sets of 4 trees sit at the corners of a **grid-aligned square**.
+- **Part 2:** Count all squares formed by 4 trees at **any rotation** (aligned or tilted).
 
-### Ejemplo sencillo
-- En una cuadrícula completa `5×5` de `#`, hay `16 + 9 + 4 + 1 = 30` cuadrados alineados (Parte 1) y `50` en total incluyendo los rotados (Parte 2).
-- Un cuadrado rotado sencillo en `5×5`:
+### Simple Example
+- A full `5×5` grid of `#` contains `16 + 9 + 4 + 1 = 30` grid-aligned squares (Part 1) and `50` total squares including rotated ones (Part 2).
+- A simple rotated square on a `5×5` grid:
   ```text
   .#...
   ....#
@@ -110,17 +102,9 @@ Dado un mapa 2D con árboles (`#`) y suelo (`.`):
   ...#.
   ```
 
-### Solución implementada
-- **Parte 1 (máscaras de bits por fila):**
-  Cada fila se codifica como un entero binario (`# = 1`, `. = 0`). Para cada pareja de filas separadas `d`:
-  ```python
-  both = row_masks[r] & row_masks[r + d]
-  squares += (both & (both >> d)).bit_count()
-  ```
-  Así se comprueban todas las columnas en paralelo en `~2 ms`.
-- **Parte 2 (diagonales por paridad):**
-  Dos esquinas opuestas `A = (r1, c1)` y `C = (r2, c2)` determinan de forma única las otras dos esquinas `B` y `D` girando la mitad del vector diagonal 90° alrededor del centro. Además, para que `B` y `D` caigan en coordenadas enteras, `A` y `C` deben tener la misma paridad `(r + c) % 2` (mismo color en un tablero de ajedrez). Dividiendo los árboles en pares e impares, comprobando `B` y `D` en un `bytearray` plano en `O(1)`, y dividiendo el total entre `2` (cada cuadrado tiene 2 diagonales), el cálculo tarda `~150 ms`.
-
-### Resultados
-- **Parte 1:** **`283`** cuadrados alineados (`141×141`, 1.247 árboles)
-- **Parte 2:** **`947`** cuadrados totales (`283` alineados + `664` rotados)
+### Solution Approach
+All tree coordinates `(r, c)` are stored in a `set` (`trees`) for `O(1)` membership checks:
+- **Part 1 (direct corner check):**
+  Treat each tree `(r, c)` as the top-left corner and test every valid side length `d`, checking whether `(r, c + d)`, `(r + d, c)`, and `(r + d, c + d)` are all in `trees`.
+- **Part 2 (pick an edge and rotate 90°):**
+  For every ordered pair of distinct trees `A = (r1, c1)` and `B = (r2, c2)` forming edge `(dr, dc) = (r2 - r1, c2 - c1)`, rotate the edge 90° to `(-dc, dr)` and check whether `(r1 - dc, c1 + dr)` and `(r2 - dc, c2 + dr)` are in `trees`. Because every square has 4 directed edges, divide the total hit count by `4`.

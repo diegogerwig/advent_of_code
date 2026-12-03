@@ -142,36 +142,38 @@ def parse_input(content: str) -> list[str]:
     return grid
 
 
+def extract_trees(grid: list[str]) -> set[tuple[int, int]]:
+    """Return the set of (row, col) coordinates for all trees ('#')."""
+    return {
+        (r, c)
+        for r, row in enumerate(grid)
+        for c, ch in enumerate(row)
+        if ch == "#"
+    }
+
+
 def part1(grid: list[str], verbose: bool = True) -> PartResult:
     """Part 1: Count grid-aligned squares whose 4 corners are all trees ('#')."""
     start = time.perf_counter()
 
     height = len(grid)
     width = len(grid[0]) if height else 0
-
-    # Encode each row as an integer bitmask where bit c is 1 iff grid[r][c] == '#'
-    row_masks = [
-        int(row.replace("#", "1").replace(".", "0"), 2)
-        for row in grid
-    ]
+    trees = extract_trees(grid)
 
     total_squares = 0
-    max_side = min(height, width) - 1
-
-    for d in range(1, max_side + 1):
-        for r in range(height - d):
-            both = row_masks[r] & row_masks[r + d]
-            if both:
-                total_squares += (both & (both >> d)).bit_count()
+    for r, c in trees:
+        max_side = min(height - 1 - r, width - 1 - c)
+        for d in range(1, max_side + 1):
+            if (r, c + d) in trees and (r + d, c) in trees and (r + d, c + d) in trees:
+                total_squares += 1
 
     elapsed = time.perf_counter() - start
 
     if verbose:
-        tree_count = sum(mask.bit_count() for mask in row_masks)
-        density = (tree_count / (height * width) * 100) if (height * width) else 0.0
+        density = (len(trees) / (height * width) * 100) if (height * width) else 0.0
         print(
             f"  {Fore.CYAN}Grid:{Style.RESET_ALL}    {height}×{width}"
-            f"  |  {Fore.CYAN}Trees:{Style.RESET_ALL} {tree_count:,} ({density:.1f}%)"
+            f"  |  {Fore.CYAN}Trees:{Style.RESET_ALL} {len(trees):,} ({density:.1f}%)"
         )
         print(
             f"  {Fore.CYAN}Squares:{Style.RESET_ALL} "
@@ -184,6 +186,7 @@ def part1(grid: list[str], verbose: bool = True) -> PartResult:
         metrics={
             "height": height,
             "width": width,
+            "trees": len(trees),
         },
     )
 
@@ -194,54 +197,29 @@ def part2(grid: list[str], verbose: bool = True) -> PartResult:
 
     height = len(grid)
     width = len(grid[0]) if height else 0
+    trees = extract_trees(grid)
 
-    # Opposite corners (r1, c1) and (r2, c2) of any lattice square always share
-    # the same checkerboard parity (r + c) % 2, so we only pair trees within
-    # the same parity group. Each square has 2 diagonals -> divide count by 2.
-    parity_groups: tuple[list[tuple[int, int]], list[tuple[int, int]]] = ([], [])
-    is_tree = bytearray(height * width)
+    # Pick every ordered pair of trees A -> B as a directed edge (dr, dc),
+    # rotate that edge 90° to (-dc, dr) to get the other two corners, and
+    # divide by 4 since each square has 4 directed edges.
+    edge_hits = 0
+    for r1, c1 in trees:
+        for r2, c2 in trees:
+            if (r1, c1) == (r2, c2):
+                continue
+            dr = r2 - r1
+            dc = c2 - c1
+            if (r1 - dc, c1 + dr) in trees and (r2 - dc, c2 + dr) in trees:
+                edge_hits += 1
 
-    for r, row in enumerate(grid):
-        row_offset = r * width
-        for c, ch in enumerate(row):
-            if ch == "#":
-                is_tree[row_offset + c] = 1
-                parity_groups[(r + c) & 1].append((r, c))
-
-    diagonal_hits = 0
-    for trees in parity_groups:
-        n = len(trees)
-        for i in range(n):
-            r1, c1 = trees[i]
-            for j in range(i + 1, n):
-                r2, c2 = trees[j]
-                sr = r1 + r2
-                sc = c1 + c2
-                dr = r2 - r1
-                dc = c2 - c1
-
-                br = (sr - dc) >> 1
-                bc = (sc + dr) >> 1
-                if 0 <= br < height and 0 <= bc < width and is_tree[br * width + bc]:
-                    dr_pt = (sr + dc) >> 1
-                    dc_pt = (sc - dr) >> 1
-                    if (
-                        0 <= dr_pt < height
-                        and 0 <= dc_pt < width
-                        and is_tree[dr_pt * width + dc_pt]
-                    ):
-                        diagonal_hits += 1
-
-    total_squares = diagonal_hits // 2
+    total_squares = edge_hits // 4
     elapsed = time.perf_counter() - start
 
     if verbose:
-        tree_count = len(parity_groups[0]) + len(parity_groups[1])
+        density = (len(trees) / (height * width) * 100) if (height * width) else 0.0
         print(
             f"  {Fore.CYAN}Grid:{Style.RESET_ALL}    {height}×{width}"
-            f"  |  {Fore.CYAN}Trees:{Style.RESET_ALL} {tree_count:,}"
-            f"  |  {Fore.CYAN}Even/Odd:{Style.RESET_ALL} "
-            f"{len(parity_groups[0])}/{len(parity_groups[1])}"
+            f"  |  {Fore.CYAN}Trees:{Style.RESET_ALL} {len(trees):,} ({density:.1f}%)"
         )
         print(
             f"  {Fore.CYAN}Squares:{Style.RESET_ALL} "
@@ -254,7 +232,7 @@ def part2(grid: list[str], verbose: bool = True) -> PartResult:
         metrics={
             "height": height,
             "width": width,
-            "trees": len(parity_groups[0]) + len(parity_groups[1]),
+            "trees": len(trees),
         },
     )
 

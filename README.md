@@ -1,34 +1,34 @@
 # Advent of Code 🎄
 
-Colección personal de soluciones para **[Advent of Code](https://adventofcode.com/)** desde **2022 hasta 2026**.
+Personal collection of solutions for **[Advent of Code](https://adventofcode.com/)** spanning **2022 through 2026**.
 
-## Resumen histórico
+## Historical Overview
 
-| Año | Lenguaje | Días resueltos | Formato / Evolución | Enlace |
+| Year | Language | Days Solved | Format / Evolution | Link |
 | :-: | :--- | :-: | :--- | :--- |
-| **2026** | Python 3 | `3 / 12` *(en curso)* | Plantilla tipada (`TestStatus`, `PartResult`, `argparse`), tabla Unicode y descargador `aoc_fetch.py` | [`2026/README.md`](2026/README.md) |
-| **2025** | Python 3 | `12 / 12` ✅ | Nuevo calendario de 12 días, validación con `TEST_SOLUTIONS` y salida con `colorama` | [`2025/`](2025/) |
-| **2024** | Python 3 | `25 / 25` ✅ | Calendario completo de 25 días | [`2024/`](2024/) |
-| **2023** | Python 3 | `8 / 25` | Migración a Python (`advent_2023_XX.py`) | [`2023/`](2023/) |
-| **2022** | C++ / Bash | `2 / 25` | Primeras soluciones en C++ (`day_XXa.cpp`, `day_XXb.cpp` + `test.sh`) | [`2022/`](2022/) |
+| **2026** | Python 3 | `3 / 12` *(in progress)* | Typed template (`TestStatus`, `PartResult`, `argparse`), Unicode summary table, and `aoc_fetch.py` downloader | [`2026/README.md`](2026/README.md) |
+| **2025** | Python 3 | `12 / 12` ✅ | 12-day calendar format, `TEST_SOLUTIONS` validation, and `colorama` output | [`2025/`](2025/) |
+| **2024** | Python 3 | `25 / 25` ✅ | Full 25-day calendar completed | [`2024/`](2024/) |
+| **2023** | Python 3 | `8 / 25` | Switched to Python (`advent_2023_XX.py`) | [`2023/`](2023/) |
+| **2022** | C++ / Bash | `2 / 25` | Initial C++ solutions (`day_XXa.cpp`, `day_XXb.cpp` + `test.sh`) | [`2022/`](2022/) |
 
-**Total acumulado en el repositorio:** `50` días implementados a lo largo de `5` ediciones.
+**Total across the repository:** `50` days implemented across `5` editions.
 
 ---
 
-## Estructura del repositorio
+## Repository Structure
 
 ```text
 advent_of_code/
-├── README.md              # Este archivo (visión global e historial)
-├── aoc_fetch.py           # Descargador automático de enunciados e inputs (AOC_SESSION)
-├── .env.example           # Plantilla para configurar la cookie AOC_SESSION
-├── 2022/                  # Soluciones en C++ (días 01–02)
-├── 2023/                  # Soluciones en Python (días 01–08)
-├── 2024/                  # Soluciones en Python (días 01–25)
-├── 2025/                  # Soluciones en Python (días 01–12)
-└── 2026/                  # Soluciones en Python (en curso) + guía detallada
-    ├── README.md          # Explicación de cada problema y su solución
+├── README.md              # Global overview and yearly history
+├── aoc_fetch.py           # Automatic puzzle & input fetcher (uses AOC_SESSION)
+├── .env.example           # Template for setting your AOC_SESSION cookie
+├── 2022/                  # C++ solutions (days 01–02)
+├── 2023/                  # Python solutions (days 01–08)
+├── 2024/                  # Python solutions (days 01–25)
+├── 2025/                  # Python solutions (days 01–12)
+└── 2026/                  # Python solutions (in progress) + detailed guide
+    ├── README.md          # Per-day problem breakdown and solution write-ups
     └── 01/ .. 03/
         ├── advent_2026_XX.py
         └── input/
@@ -38,48 +38,48 @@ advent_of_code/
 
 ---
 
-## Flujo de trabajo (2026)
+## Workflow (2026)
 
-### 1. Configurar descarga automática (opcional)
-Copia `.env.example` a `.env` (ignorado por Git) y añade tu cookie `session` de `adventofcode.com`:
+### 1. Automatic puzzle & input download (optional)
+Copy `.env.example` to `.env` (git-ignored) and paste your `session` cookie from `adventofcode.com`:
 
 ```env
-AOC_SESSION=tu_cookie_de_sesion
+AOC_SESSION=your_session_cookie_here
 ```
 
-Verifica y descarga cualquier día:
+Verify your session and fetch any day:
 
 ```bash
-python aoc_fetch.py --check          # Comprueba que la sesión es válida
-python aoc_fetch.py 4                # Descarga enunciado + input_I.txt del día 4
-python aoc_fetch.py 4 --puzzle-only  # Relee el enunciado tras desbloquear la Parte 2
+python aoc_fetch.py --check          # Verify AOC_SESSION is valid
+python aoc_fetch.py 4                # Fetch statement + input_I.txt for Day 4
+python aoc_fetch.py 4 --puzzle-only  # Re-read statement after unlocking Part 2
 ```
 
-### 2. Ejecutar soluciones
+### 2. Running solutions
 ```bash
-python 2026/01/advent_2026_01.py             # Ejecuta tests e input personal
-python 2026/01/advent_2026_01.py -q          # Solo tabla resumen
-python 2026/01/advent_2026_01.py -p 1        # Solo Parte 1
+python 2026/01/advent_2026_01.py             # Run all tests and personal input
+python 2026/01/advent_2026_01.py -q          # Summary table only
+python 2026/01/advent_2026_01.py -p 1        # Part 1 only
 python 2026/01/advent_2026_01.py -f test_I.txt
 ```
 
 ---
 
-## Historial detallado por año
+## Detailed Yearly History
 
-### 2026 — En curso (`3 / 12` días · `6 ★`)
-Consulta las explicaciones detalladas de cada problema y algoritmo en [`2026/README.md`](2026/README.md).
+### 2026 — In Progress (`3 / 12` days · `6 ★`)
+See [`2026/README.md`](2026/README.md) for detailed explanations of each puzzle and algorithm.
 
-| Día | Título | Script |
+| Day | Title | Script |
 | :-: | :--- | :--- |
 | 01 | Dusty Shed | [`2026/01/advent_2026_01.py`](2026/01/advent_2026_01.py) |
 | 02 | Fulminating Farmland | [`2026/02/advent_2026_02.py`](2026/02/advent_2026_02.py) |
 | 03 | Foggy Forest | [`2026/03/advent_2026_03.py`](2026/03/advent_2026_03.py) |
 
 <details>
-<summary><strong>2025 — Completo (12 / 12 días)</strong></summary>
+<summary><strong>2025 — Completed (12 / 12 days)</strong></summary>
 
-| Día | Título | Script |
+| Day | Title | Script |
 | :-: | :--- | :--- |
 | 01 | Secret Entrance | [`2025/01/advent_2025_01.py`](2025/01/advent_2025_01.py) |
 | 02 | Gift Shop | [`2025/02/advent_2025_02.py`](2025/02/advent_2025_02.py) |
@@ -97,9 +97,9 @@ Consulta las explicaciones detalladas de cada problema y algoritmo en [`2026/REA
 </details>
 
 <details>
-<summary><strong>2024 — Completo (25 / 25 días)</strong></summary>
+<summary><strong>2024 — Completed (25 / 25 days)</strong></summary>
 
-| Día | Título | Script |
+| Day | Title | Folder |
 | :-: | :--- | :--- |
 | 01 | Historian Hysteria | [`2024/01/`](2024/01/) |
 | 02 | Red-Nosed Reports | [`2024/02/`](2024/02/) |
@@ -130,9 +130,9 @@ Consulta las explicaciones detalladas de cada problema y algoritmo en [`2026/REA
 </details>
 
 <details>
-<summary><strong>2023 — 8 / 25 días</strong></summary>
+<summary><strong>2023 — 8 / 25 days</strong></summary>
 
-| Día | Script |
+| Day | Script |
 | :-: | :--- |
 | 01 | [`2023/01/advent_2023_01.py`](2023/01/advent_2023_01.py) |
 | 02 | [`2023/02/advent_2023_02.py`](2023/02/advent_2023_02.py) |
@@ -146,9 +146,9 @@ Consulta las explicaciones detalladas de cada problema y algoritmo en [`2026/REA
 </details>
 
 <details>
-<summary><strong>2022 — 2 / 25 días (C++)</strong></summary>
+<summary><strong>2022 — 2 / 25 days (C++)</strong></summary>
 
-| Día | Archivos |
+| Day | Files |
 | :-: | :--- |
 | 01 | [`2022/01/day_01a.cpp`](2022/01/day_01a.cpp), [`2022/01/day_01b.cpp`](2022/01/day_01b.cpp) |
 | 02 | [`2022/02/day_02a.cpp`](2022/02/day_02a.cpp), [`2022/02/day_02b.cpp`](2022/02/day_02b.cpp) |
