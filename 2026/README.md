@@ -2,13 +2,14 @@
 
 **Python 3** solutions for **Advent of Code 2026**, featuring a typed runner template, automatic test validation, and an aligned Unicode summary table with sub-millisecond timing.
 
-## Progress (`6 / 24 ★`)
+## Progress (`8 / 24 ★`)
 
 | Day | Puzzle | Status | Script |
 | :-: | :--- | :-: | :--- |
 | [01](#day-1-dusty-shed) | Dusty Shed | ★★ | [`advent_2026_01.py`](01/advent_2026_01.py) |
 | [02](#day-2-fulminating-farmland) | Fulminating Farmland | ★★ | [`advent_2026_02.py`](02/advent_2026_02.py) |
 | [03](#day-3-foggy-forest) | Foggy Forest | ★★ | [`advent_2026_03.py`](03/advent_2026_03.py) |
+| [04](#day-4-perilous-pier) | Perilous Pier | ★★ | [`advent_2026_04.py`](04/advent_2026_04.py) |
 
 ---
 
@@ -26,8 +27,8 @@ python 2026/01/advent_2026_01.py -f test_I.txt
 To fetch puzzle descriptions and personal inputs automatically (requires `AOC_SESSION` in `.env`):
 
 ```bash
-python aoc_fetch.py 4                # Fetch statement + input_I.txt for Day 4
-python aoc_fetch.py 4 --puzzle-only  # Re-read statement after unlocking Part 2
+python aoc_fetch.py 5                # Fetch statement + input_I.txt for Day 5
+python aoc_fetch.py 5 --puzzle-only  # Re-read statement after unlocking Part 2
 ```
 
 ---
@@ -108,3 +109,23 @@ All tree coordinates `(r, c)` are stored in a `set` (`trees`) for `O(1)` members
   Treat each tree `(r, c)` as the top-left corner and test every valid side length `d`, checking whether `(r, c + d)`, `(r + d, c)`, and `(r + d, c + d)` are all in `trees`.
 - **Part 2 (pick an edge and rotate 90°):**
   For every ordered pair of distinct trees `A = (r1, c1)` and `B = (r2, c2)` forming edge `(dr, dc) = (r2 - r1, c2 - c1)`, rotate the edge 90° to `(-dc, dr)` and check whether `(r1 - dc, c1 + dr)` and `(r2 - dc, c2 + dr)` are in `trees`. Because every square has 4 directed edges, divide the total hit count by `4`.
+
+---
+
+## Day 4: Perilous Pier
+
+**Script:** [`04/advent_2026_04.py`](04/advent_2026_04.py)
+
+### Problem
+We are given damaged color barcodes made of 6 colors (`r, o, y, g, b, v`) and illegible wildcard positions (`?`). A barcode printer takes a sequence of `k` color instructions and repeats it until reaching the target length.
+- **Part 1:** Each line is a separate barcode. Find the sum of the shortest valid repeating instruction lengths across all lines.
+- **Part 2:** All lines actually belong to a **single giant barcode** (join all lines removing newlines). Find the shortest repeating instruction length that reproduces the entire combined barcode.
+
+### Simple Example
+- **Part 1:** `rgbrgbrgbr → 3 (rgb)`, `?rv → 2 (vr)`, `o??v???y → 5`, `??bg?v?? → 4`, `??b????? → 1`, `??? → 1` → total **`16`**.
+- **Part 2:** Joining the 14 example lines into one 70-character barcode requires a minimum period of **`16`** instructions.
+
+### Solution Approach
+Both parts reuse the same `min_instructions(barcode)` helper:
+- A period `k` is valid if and only if, for every remainder `start` in `0..k-1`, all known (non-`?`) characters in `barcode[start::k]` are identical (`is_valid_period`).
+- Testing `k = 1, 2, ...` with early exit on the first conflict finds the shortest valid period cleanly for both individual barcodes (Part 1) and the full joined string (Part 2) in a few milliseconds.
