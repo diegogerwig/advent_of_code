@@ -148,6 +148,6 @@ With `[9] [*9] [/2] [1->9] [oct] [bksp]`:
 - **Part 2 (any presses, ≤ 4 digits):** 8,040 distinct reachable numbers summing to **`35332647`**.
 
 ### Solution Approach
-Each button label is compiled once into a transition function `int -> int` (`make_button_op`), and both parts share the same breadth-first search (`explore_reachable`):
-- **Part 1:** Layer-by-layer BFS capped at `max_presses=3`.
-- **Part 2:** Unbounded BFS over the finite state space `0..9999` (`max_value=9999`), ignoring transitions that exceed `9999` and skipping already-visited states.
+A straightforward `press_button(value, button)` helper applies any button rule directly, and both parts share the same round-by-round exploration (`find_reachable`):
+- **Part 1:** Explore up to `max_presses=3` rounds starting from `{0}`.
+- **Part 2:** Continue round by round over the 4-digit range `0..9999` (`max_value=9999`), ignoring values `> 9999` and skipping already-seen numbers until no new values appear.

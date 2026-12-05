@@ -114,77 +114,69 @@ class PartResult:
 # Puzzle Logic
 # ==============================================================================
 
-ButtonOp = Callable[[int], int]
+def press_button(value: int, button: str) -> int:
+    """Apply a single microwave button (label without brackets) to value."""
+    if button == "oct":
+        return int(format(value, "o"))
+    if button == "bksp":
+        return value // 10
+    if button.startswith("*"):
+        return value * int(button[1:])
+    if button.startswith("/"):
+        return value // int(button[1:])
+    if "->" in button:
+        old, new = button.split("->", 1)
+        return int(str(value).replace(old, new))
+    if button.isdigit():
+        return int(button) if value == 0 else int(f"{value}{button}")
+    raise ValueError(f"Unknown button label: [{button}]")
 
 
-def make_button_op(label: str) -> ButtonOp:
-    """Compile a single button label (without brackets) into a fast transition function."""
-    if label == "oct":
-        return lambda v: int(format(v, "o"))
-    if label == "bksp":
-        return lambda v: v // 10
-    if label.startswith("*"):
-        factor = int(label[1:])
-        return lambda v, f=factor: v * f
-    if label.startswith("/"):
-        divisor = int(label[1:])
-        return lambda v, d=divisor: v // d
-    if "->" in label:
-        src, dst = label.split("->", 1)
-        return lambda v, s=src, d=dst: int(str(v).replace(s, d))
-    if label.isdigit():
-        append_val = int(label)
-        return lambda v, s=label, a=append_val: a if v == 0 else int(f"{v}{s}")
-    raise ValueError(f"Unknown button label: [{label}]")
-
-
-def parse_input(content: str) -> list[tuple[str, ButtonOp]]:
+def parse_input(content: str) -> list[str]:
     """Parse bracketed button labels like '[9] [*9] [/2] [1->9] [oct] [bksp]'."""
-    labels = re.findall(r"\[([^\]]+)\]", content)
-    return [(label, make_button_op(label)) for label in labels]
+    return re.findall(r"\[([^\]]+)\]", content)
 
 
-def explore_reachable(
-    buttons: list[tuple[str, ButtonOp]],
+def find_reachable(
+    buttons: list[str],
     *,
     max_presses: int | None = None,
     max_value: int | None = None,
 ) -> tuple[set[int], int]:
-    """BFS from 0 returning (reachable values, depth reached)."""
-    ops = [op for _, op in buttons]
-    visited: set[int] = {0}
-    frontier: set[int] = {0}
-    depth = 0
+    """Explore all values reachable from 0 round by round; returns (values, rounds)."""
+    seen: set[int] = {0}
+    current_round: set[int] = {0}
+    rounds = 0
 
-    while frontier and (max_presses is None or depth < max_presses):
-        next_frontier: set[int] = set()
-        for val in frontier:
-            for op in ops:
-                nxt = op(val)
+    while current_round and (max_presses is None or rounds < max_presses):
+        next_round: set[int] = set()
+        for value in current_round:
+            for button in buttons:
+                nxt = press_button(value, button)
                 if max_value is not None and nxt > max_value:
                     continue
-                if nxt not in visited:
-                    visited.add(nxt)
-                    next_frontier.add(nxt)
-        if not next_frontier:
+                if nxt not in seen:
+                    seen.add(nxt)
+                    next_round.add(nxt)
+        if not next_round:
             break
-        depth += 1
-        frontier = next_frontier
+        rounds += 1
+        current_round = next_round
 
-    return visited, depth
+    return seen, rounds
 
 
-def part1(buttons: list[tuple[str, ButtonOp]], verbose: bool = True) -> PartResult:
+def part1(buttons: list[str], verbose: bool = True) -> PartResult:
     """Part 1: Sum of all distinct numbers reachable in at most 3 button presses."""
     start = time.perf_counter()
 
-    reachable, _ = explore_reachable(buttons, max_presses=3)
+    reachable, _ = find_reachable(buttons, max_presses=3)
     total = sum(reachable)
 
     elapsed = time.perf_counter() - start
 
     if verbose:
-        labels = " ".join(f"[{lbl}]" for lbl, _ in buttons)
+        labels = " ".join(f"[{btn}]" for btn in buttons)
         print(f"  {Fore.CYAN}Buttons ({len(buttons)}):{Style.RESET_ALL} {labels}")
         print(
             f"  {Fore.CYAN}Reachable:{Style.RESET_ALL}   {len(reachable):,} distinct values"
@@ -205,11 +197,11 @@ def part1(buttons: list[tuple[str, ButtonOp]], verbose: bool = True) -> PartResu
     )
 
 
-def part2(buttons: list[tuple[str, ButtonOp]], verbose: bool = True) -> PartResult:
+def part2(buttons: list[str], verbose: bool = True) -> PartResult:
     """Part 2: Sum of all distinct 4-digit numbers (0..9999) reachable in any presses."""
     start = time.perf_counter()
 
-    reachable, max_depth = explore_reachable(buttons, max_presses=None, max_value=9999)
+    reachable, max_rounds = find_reachable(buttons, max_presses=None, max_value=9999)
     total = sum(reachable)
 
     elapsed = time.perf_counter() - start
@@ -218,7 +210,7 @@ def part2(buttons: list[tuple[str, ButtonOp]], verbose: bool = True) -> PartResu
         pct = len(reachable) / 10_000 * 100
         print(
             f"  {Fore.CYAN}Reachable:{Style.RESET_ALL}   {len(reachable):,} / 10,000 ({pct:.1f}%)"
-            f"  |  {Fore.CYAN}Max depth:{Style.RESET_ALL} {max_depth} presses"
+            f"  |  {Fore.CYAN}Max depth:{Style.RESET_ALL} {max_rounds} presses"
         )
         print(
             f"  {Fore.CYAN}Sum:{Style.RESET_ALL}         "
@@ -230,7 +222,7 @@ def part2(buttons: list[tuple[str, ButtonOp]], verbose: bool = True) -> PartResu
         execution_time=elapsed,
         metrics={
             "reachable_count": len(reachable),
-            "max_depth": max_depth,
+            "max_depth": max_rounds,
         },
     )
 
@@ -401,8 +393,8 @@ def determine_status(result: PartResult, expected: Any) -> TestStatus:
 
 
 def run_part(
-    solver: Callable[[list[tuple[str, ButtonOp]], bool], PartResult],
-    data: list[tuple[str, ButtonOp]],
+    solver: Callable[[list[str], bool], PartResult],
+    data: list[str],
     filename: str,
     part_num: int,
     expected: Any,
@@ -470,7 +462,7 @@ def process_file(
         }
 
     data = parse_input(content)
-    solvers: dict[int, Callable[[list[tuple[str, ButtonOp]], bool], PartResult]] = {
+    solvers: dict[int, Callable[[list[str], bool], PartResult]] = {
         1: part1,
         2: part2,
     }
