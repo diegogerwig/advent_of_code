@@ -2,7 +2,7 @@
 
 **Python 3** solutions for **Advent of Code 2026**, featuring a typed runner template, automatic test validation, and an aligned Unicode summary table with sub-millisecond timing.
 
-## Progress (`8 / 24 ★`)
+## Progress (`10 / 24 ★`)
 
 | Day | Puzzle | Status | Script |
 | :-: | :--- | :-: | :--- |
@@ -10,6 +10,7 @@
 | [02](#day-2-fulminating-farmland) | Fulminating Farmland | ★★ | [`advent_2026_02.py`](02/advent_2026_02.py) |
 | [03](#day-3-foggy-forest) | Foggy Forest | ★★ | [`advent_2026_03.py`](03/advent_2026_03.py) |
 | [04](#day-4-perilous-pier) | Perilous Pier | ★★ | [`advent_2026_04.py`](04/advent_2026_04.py) |
+| [05](#day-5-rhythmic-factory) | Rhythmic Factory | ★★ | [`advent_2026_05.py`](05/advent_2026_05.py) |
 
 ---
 
@@ -27,8 +28,8 @@ python 2026/01/advent_2026_01.py -f test_I.txt
 To fetch puzzle descriptions and personal inputs automatically (requires `AOC_SESSION` in `.env`):
 
 ```bash
-python aoc_fetch.py 5                # Fetch statement + input_I.txt for Day 5
-python aoc_fetch.py 5 --puzzle-only  # Re-read statement after unlocking Part 2
+python aoc_fetch.py 6                # Fetch statement + input_I.txt for Day 6
+python aoc_fetch.py 6 --puzzle-only  # Re-read statement after unlocking Part 2
 ```
 
 ---
@@ -129,3 +130,24 @@ We are given damaged color barcodes made of 6 colors (`r, o, y, g, b, v`) and il
 Both parts reuse the same `min_instructions(barcode)` helper:
 - A period `k` is valid if and only if, for every remainder `start` in `0..k-1`, all known (non-`?`) characters in `barcode[start::k]` are identical (`is_valid_period`).
 - Testing `k = 1, 2, ...` with early exit on the first conflict finds the shortest valid period cleanly for both individual barcodes (Part 1) and the full joined string (Part 2) in a few milliseconds.
+
+---
+
+## Day 5: Rhythmic Factory
+
+**Script:** [`05/advent_2026_05.py`](05/advent_2026_05.py)
+
+### Problem
+A fancy microwave starts displaying `0` and has a custom set of buttons (`[A]` append digits, `[*A]` multiply, `[/A]` floor-divide, `[A->B]` digit replace, `[oct]` convert to octal digits, `[bksp]` drop last digit).
+- **Part 1:** Find the sum of all distinct numbers reachable from `0` in **at most 3 button presses**.
+- **Part 2:** With a 4-digit screen limit (`0..9999`, where any button that would exceed 4 digits does nothing), find the sum of all distinct numbers reachable in **any number of button presses**.
+
+### Simple Example
+With `[9] [*9] [/2] [1->9] [oct] [bksp]`:
+- **Part 1 (≤ 3 presses):** 22 distinct reachable numbers summing to **`4268`**.
+- **Part 2 (any presses, ≤ 4 digits):** 8,040 distinct reachable numbers summing to **`35332647`**.
+
+### Solution Approach
+Each button label is compiled once into a transition function `int -> int` (`make_button_op`), and both parts share the same breadth-first search (`explore_reachable`):
+- **Part 1:** Layer-by-layer BFS capped at `max_presses=3`.
+- **Part 2:** Unbounded BFS over the finite state space `0..9999` (`max_value=9999`), ignoring transitions that exceed `9999` and skipping already-visited states.
