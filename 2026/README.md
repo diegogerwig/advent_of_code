@@ -2,7 +2,7 @@
 
 **Python 3** solutions for **Advent of Code 2026**, featuring a typed runner template, automatic test validation, and an aligned Unicode summary table with sub-millisecond timing.
 
-## Progress (`10 / 24 ★`)
+## Progress (`12 / 24 ★`)
 
 | Day | Puzzle | Status | Script |
 | :-: | :--- | :-: | :--- |
@@ -11,6 +11,7 @@
 | [03](#day-3-foggy-forest) | Foggy Forest | ★★ | [`advent_2026_03.py`](03/advent_2026_03.py) |
 | [04](#day-4-perilous-pier) | Perilous Pier | ★★ | [`advent_2026_04.py`](04/advent_2026_04.py) |
 | [05](#day-5-rhythmic-factory) | Rhythmic Factory | ★★ | [`advent_2026_05.py`](05/advent_2026_05.py) |
+| [06](#day-6-obscured-airfield) | Obscured Airfield | ★★ | [`advent_2026_06.py`](06/advent_2026_06.py) |
 
 ---
 
@@ -28,8 +29,8 @@ python 2026/01/advent_2026_01.py -f test_I.txt
 To fetch puzzle descriptions and personal inputs automatically (requires `AOC_SESSION` in `.env`):
 
 ```bash
-python aoc_fetch.py 6                # Fetch statement + input_I.txt for Day 6
-python aoc_fetch.py 6 --puzzle-only  # Re-read statement after unlocking Part 2
+python aoc_fetch.py 7                # Fetch statement + input_I.txt for Day 7
+python aoc_fetch.py 7 --puzzle-only  # Re-read statement after unlocking Part 2
 ```
 
 ---
@@ -151,3 +152,33 @@ With `[9] [*9] [/2] [1->9] [oct] [bksp]`:
 A straightforward `press_button(value, button)` helper applies any button rule directly, and both parts share the same round-by-round exploration (`find_reachable`):
 - **Part 1:** Explore up to `max_presses=3` rounds starting from `{0}`.
 - **Part 2:** Continue round by round over the 4-digit range `0..9999` (`max_value=9999`), ignoring values `> 9999` and skipping already-seen numbers until no new values appear.
+
+---
+
+## Day 6: Obscured Airfield
+
+**Script:** [`06/advent_2026_06.py`](06/advent_2026_06.py)
+
+### Problem
+An $N \times N$ square grid of airfield lights is given only as an unordered list of undirected wire connections (`ID-neighbor1,neighbor2,...`), where each light connects orthogonally to its adjacent neighbors.
+- **Part 1:** Find the ID of the light located **exactly in the middle** of the grid.
+- **Part 2:** Unfold, rotate/flip, and translate the grid so that anchor lights `1`, `2`, and `3` land on their specified coordinates, then find the final coordinates of light `2026`.
+
+### Simple Example
+The 9-light example unfolds to:
+```text
+4--9--2
+|  |  |
+1--6--5
+|  |  |
+3--8--7
+```
+- **Part 1:** Center light is **`6`**.
+- **Part 2:** Placing `1` at `11,20`, `2` at `10,22`, and `3` at `12,20` puts light `7` at **`12,22`**.
+
+### Solution Approach
+- **Part 1 (peeling layers from the border):**
+  Every outer-border light has `< 4` neighbors (corners have `2`, edges have `3`, interior lights have `4`). Starting from all border nodes and stepping inward layer by layer converges directly to the unique center light.
+- **Part 2 (row-by-row unfolding + 8 square symmetries):**
+  1. Pick any corner (degree `2`) as `(0, 0)`, walk along the top border (degree `<= 3`) to build row `0`, and fill every subsequent row by taking the unique unvisited neighbor of each cell directly above (`unfold_grid`).
+  2. Test all 8 square orientations (`4 rotations × 2 flips`) with the translation anchored on light `1` until lights `2` and `3` also match their target coordinates, then read off the target light's coordinates.
