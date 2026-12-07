@@ -2,7 +2,7 @@
 
 **Python 3** solutions for **Advent of Code 2026**, featuring a typed runner template, automatic test validation, and an aligned Unicode summary table with sub-millisecond timing.
 
-## Progress (`12 / 24 ★`)
+## Progress (`14 / 24 ★`)
 
 | Day | Puzzle | Status | Script |
 | :-: | :--- | :-: | :--- |
@@ -12,6 +12,7 @@
 | [04](#day-4-perilous-pier) | Perilous Pier | ★★ | [`advent_2026_04.py`](04/advent_2026_04.py) |
 | [05](#day-5-rhythmic-factory) | Rhythmic Factory | ★★ | [`advent_2026_05.py`](05/advent_2026_05.py) |
 | [06](#day-6-obscured-airfield) | Obscured Airfield | ★★ | [`advent_2026_06.py`](06/advent_2026_06.py) |
+| [07](#day-7-lava-flows) | Lava Flows | ★★ | [`advent_2026_07.py`](07/advent_2026_07.py) |
 
 ---
 
@@ -29,8 +30,8 @@ python 2026/01/advent_2026_01.py -f test_I.txt
 To fetch puzzle descriptions and personal inputs automatically (requires `AOC_SESSION` in `.env`):
 
 ```bash
-python aoc_fetch.py 7                # Fetch statement + input_I.txt for Day 7
-python aoc_fetch.py 7 --puzzle-only  # Re-read statement after unlocking Part 2
+python aoc_fetch.py 8                # Fetch statement + input_I.txt for Day 8
+python aoc_fetch.py 8 --puzzle-only  # Re-read statement after unlocking Part 2
 ```
 
 ---
@@ -182,3 +183,28 @@ The 9-light example unfolds to:
 - **Part 2 (row-by-row unfolding + 8 square symmetries):**
   1. Pick any corner (degree `2`) as `(0, 0)`, walk along the top border (degree `<= 3`) to build row `0`, and fill every subsequent row by taking the unique unvisited neighbor of each cell directly above (`unfold_grid`).
   2. Test all 8 square orientations (`4 rotations × 2 flips`) with the translation anchored on light `1` until lights `2` and `3` also match their target coordinates, then read off the target light's coordinates.
+
+---
+
+## Day 7: Lava Flows
+
+**Script:** [`07/advent_2026_07.py`](07/advent_2026_07.py)
+
+### Problem
+A set of named 2D locations is defined by three kinds of rules:
+- `P is at x,y` (exact coordinates)
+- `Y is dx,dy from X` (relative offset: $Y = X + (dx, dy)$)
+- `Z is between X and Y` (midpoint: $2Z = X + Y$)
+
+Some locations appear in multiple rules, and unrelated instructions are mixed in.
+- **Part 1:** Find the coordinates of `SHOVEL`.
+- **Part 2:** Find the coordinates of `X` (where the barrel of quantum uncertainty is buried).
+
+### Simple Example
+With the 8-line example (`A` at `10606,13707`, `B` offset from `A`, `D` between `E` and `B`, `C` offset from `D`, `SHOVEL` between `F` and `C`), forward substitution yields `SHOVEL = 10185,13797`.
+
+### Solution Approach
+- **Part 1 (forward propagation):**
+  Start with all `at` coordinates and repeatedly evaluate `from` and `between` rules whose dependencies are already known until `SHOVEL` is resolved (`solve_known_locations`).
+- **Part 2 (exact sparse linear system):**
+  `X` sits inside coupled equations that cannot be solved one variable at a time. Each instruction is converted into a sparse linear equation (`P = (x,y)`, `Y - X = (dx,dy)`, `2Z - X - Y = (0,0)`) and reduced with exact `Fraction` Gauss-Jordan elimination (`solve_linear_target`), avoiding `X` as a pivot until it is isolated as `1·X = (x, y)`.
