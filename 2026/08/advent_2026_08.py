@@ -1,0 +1,588 @@
+#!/usr/bin/env python3
+"""
+--- Day 8: Word Pass ---
+
+To access the neutrino collector facility, we generate a password from a seed
+string and two parameters (`Password start` and `Password length`):
+
+Starting from the seed, on each step N = 1, 2, 3, ...:
+  Take the N letters starting at the N-th letter (1-based) of the current
+  string, reverse them, and append them to the end of the string.
+
+Once the string is long enough, read `Password length` letters starting at
+position `Password start` (1-based).
+
+Example:
+  Seed: abcde
+  Password start: 60
+  Password length: 8
+  -> dceacbed
+
+Using the seed, password start, and password length given to you by the Elves,
+what is the password?
+
+
+--- Part Two ---
+
+Add 100,000,000,000,000 (10^14) to the "Password start" value and find the
+resulting password without building the giant string.
+
+Example:
+  Seed: abcde
+  Password start: 100000000000060
+  Password length: 8
+  -> edebcaac
+
+Add 100000000000000 to your password start. What is the new password?
+"""
+
+from __future__ import annotations
+
+import argparse
+import math
+import sys
+import time
+import traceback
+from dataclasses import dataclass, field
+from enum import Enum
+from pathlib import Path
+from typing import Any, Callable
+
+from colorama import Fore, Style, init
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
+init(autoreset=True)
+
+
+# ==============================================================================
+# Configuration
+# ==============================================================================
+
+PUZZLE_YEAR = 2026
+PUZZLE_DAY = 8
+PUZZLE_TITLE = "Word Pass"
+
+# Expected solutions:
+#   - int / str : validated against computed result (PASSED / FAILED)
+#   - "N/A"     : solution not yet known (IN_PROGRESS)
+#   - None      : part does not apply to this file (NOT_APPLICABLE)
+TEST_SOLUTIONS: dict[str, dict[str, int | str | None]] = {
+    "test_I.txt": {
+        "part1": "dceacbed",
+        "part2": "edebcaac",
+    },
+    "input_I.txt": {
+        "part1": "ktwbdknvwtcdktwb",
+        "part2": "dctnvwwtkdctnvdb",
+    },
+}
+
+
+# ==============================================================================
+# Models & Statuses
+# ==============================================================================
+
+class TestStatus(Enum):
+    PASSED = ("PASSED", "✓", Fore.GREEN)
+    FAILED = ("FAILED", "✗", Fore.RED)
+    IN_PROGRESS = ("IN PROGRESS", "…", Fore.YELLOW)
+    NOT_APPLICABLE = ("N/A", "–", Fore.LIGHTBLACK_EX)
+    EMPTY = ("NO INPUT", "○", Fore.LIGHTBLACK_EX)
+    ERROR = ("ERROR", "!", Fore.RED)
+
+    def __init__(self, label: str, icon: str, color: str) -> None:
+        self.label = label
+        self.icon = icon
+        self.color = color
+
+    @property
+    def badge(self) -> str:
+        return f"{self.icon} {self.label}"
+
+
+@dataclass
+class PartResult:
+    value: Any = None
+    execution_time: float = 0.0
+    status: TestStatus = TestStatus.IN_PROGRESS
+    expected: Any = "N/A"
+    metrics: dict[str, Any] = field(default_factory=dict)
+    error: str | None = None
+
+
+# ==============================================================================
+# Puzzle Logic
+# ==============================================================================
+
+@dataclass
+class PasswordConfig:
+    seed: str
+    start: int   # 1-based start position
+    length: int
+
+
+def parse_input(content: str) -> PasswordConfig:
+    """Parse Seed, Password start, and Password length lines."""
+    fields: dict[str, str] = {}
+    for raw_line in content.splitlines():
+        line = raw_line.strip()
+        if not line or ":" not in line:
+            continue
+        key, val = line.split(":", 1)
+        fields[key.strip().lower()] = val.strip()
+
+    return PasswordConfig(
+        seed=fields["seed"],
+        start=int(fields["password start"]),
+        length=int(fields["password length"]),
+    )
+
+
+def part1(config: PasswordConfig, verbose: bool = True) -> PartResult:
+    """Part 1: Extend the seed directly until reaching start + length - 1."""
+    start_time = time.perf_counter()
+
+    needed_len = config.start - 1 + config.length
+    chars = list(config.seed)
+    step = 1
+
+    while len(chars) < needed_len:
+        # Step N (1-based): copy N chars starting at 0-based index (N - 1) in reverse.
+        chunk = chars[step - 1 : 2 * step - 1]
+        chars.extend(reversed(chunk))
+        step += 1
+
+    password = "".join(chars[config.start - 1 : needed_len])
+    elapsed = time.perf_counter() - start_time
+
+    if verbose:
+        print(
+            f"  {Fore.CYAN}Seed:{Style.RESET_ALL} {config.seed}"
+            f"  |  {Fore.CYAN}Start:{Style.RESET_ALL} {config.start:,}"
+            f"  |  {Fore.CYAN}Length:{Style.RESET_ALL} {config.length}"
+            f"  |  {Fore.CYAN}Steps:{Style.RESET_ALL} {step - 1}"
+        )
+        print(
+            f"  {Fore.CYAN}Password:{Style.RESET_ALL} "
+            f"{Style.BRIGHT}{Fore.GREEN}{password}{Style.RESET_ALL}"
+        )
+
+    return PartResult(
+        value=password,
+        execution_time=elapsed,
+        metrics={
+            "steps": step - 1,
+            "final_len": len(chars),
+        },
+    )
+
+
+PART2_OFFSET = 100_000_000_000_000
+
+
+def char_at(seed: str, idx: int) -> tuple[str, int]:
+    """
+    Return (character, hops) at 0-based index `idx` in the extended string
+    by tracing `idx` backward to its origin in `seed` without building the string.
+    """
+    seed_len = len(seed)
+    hops = 0
+
+    while idx >= seed_len:
+        # Find step N >= 1 that wrote `idx`, where:
+        #   prev_len = seed_len + N*(N - 1)//2  <=  idx  <  seed_len + N*(N + 1)//2
+        m = idx - seed_len
+        n = (1 + math.isqrt(1 + 8 * m)) // 2
+        prev_len = seed_len + n * (n - 1) // 2
+
+        # Step N copied indices [n - 1 .. 2*n - 2] in reverse to [prev_len .. prev_len + n - 1].
+        offset = idx - prev_len
+        idx = (2 * n - 2) - offset
+        hops += 1
+
+    return seed[idx], hops
+
+
+def part2(config: PasswordConfig, verbose: bool = True) -> PartResult:
+    """Part 2: Trace each password character backward from start + 10^14."""
+    start_time = time.perf_counter()
+
+    actual_start = config.start + PART2_OFFSET
+    letters: list[str] = []
+    max_hops = 0
+
+    for pos in range(actual_start - 1, actual_start - 1 + config.length):
+        ch, hops = char_at(config.seed, pos)
+        letters.append(ch)
+        if hops > max_hops:
+            max_hops = hops
+
+    password = "".join(letters)
+    elapsed = time.perf_counter() - start_time
+
+    if verbose:
+        print(
+            f"  {Fore.CYAN}Seed:{Style.RESET_ALL} {config.seed}"
+            f"  |  {Fore.CYAN}Start:{Style.RESET_ALL} {actual_start:,}"
+            f"  |  {Fore.CYAN}Max hops:{Style.RESET_ALL} {max_hops}"
+        )
+        print(
+            f"  {Fore.CYAN}Password:{Style.RESET_ALL} "
+            f"{Style.BRIGHT}{Fore.GREEN}{password}{Style.RESET_ALL}"
+        )
+
+    return PartResult(
+        value=password,
+        execution_time=elapsed,
+        metrics={
+            "actual_start": actual_start,
+            "max_hops": max_hops,
+        },
+    )
+
+
+# ==============================================================================
+# Formatting & Display Helpers
+# ==============================================================================
+
+def format_duration(seconds: float) -> str:
+    """Format an elapsed duration in human-friendly units (µs, ms, or s)."""
+    if seconds < 1e-3:
+        return f"{seconds * 1e6:.1f} µs"
+    if seconds < 1.0:
+        return f"{seconds * 1e3:.2f} ms"
+    return f"{seconds:.3f} s"
+
+
+def format_value(value: Any) -> str:
+    """Format a result value cleanly for table display."""
+    if value is None:
+        return "–"
+    return str(value)
+
+
+def print_banner(input_dir: Path, files: list[Path]) -> None:
+    """Print the puzzle header banner."""
+    title = f"Advent of Code {PUZZLE_YEAR}  ·  Day {PUZZLE_DAY:02d}: {PUZZLE_TITLE}"
+    width = max(78, len(title) + 6)
+    border = "═" * width
+
+    print(f"\n{Style.BRIGHT}{Fore.CYAN}╔{border}╗")
+    print(f"{Style.BRIGHT}{Fore.CYAN}║{Fore.WHITE}{title.center(width)}{Fore.CYAN}║")
+    print(f"{Style.BRIGHT}{Fore.CYAN}╚{border}╝")
+    print(f"{Fore.LIGHTBLACK_EX}Input dir : {input_dir}")
+    print(
+        f"{Fore.LIGHTBLACK_EX}Files ({len(files)}) : "
+        f"{', '.join(f.name for f in files) if files else '(none)'}"
+    )
+
+
+def print_part_header(filename: str, part_num: int) -> None:
+    """Print a compact section header for a file/part run."""
+    label = f" {filename} · Part {part_num} "
+    line = "─" * max(4, 78 - len(label))
+    print(
+        f"\n{Fore.CYAN}──{Style.BRIGHT}{Fore.YELLOW}{label}"
+        f"{Style.NORMAL}{Fore.CYAN}{line}"
+    )
+
+
+def print_summary_table(
+    results: dict[str, dict[str, PartResult]],
+    total_elapsed: float,
+) -> bool:
+    """Print an aligned Unicode box-drawing summary table. Returns True if no failures."""
+    rows: list[tuple[str, str, str, str, TestStatus, str]] = []
+    has_failures = False
+    passed_count = 0
+    pending_count = 0
+
+    for filename, parts in results.items():
+        for part_name, res in parts.items():
+            if res.status in (TestStatus.FAILED, TestStatus.ERROR):
+                has_failures = True
+            elif res.status == TestStatus.PASSED:
+                passed_count += 1
+            elif res.status in (TestStatus.IN_PROGRESS, TestStatus.EMPTY):
+                pending_count += 1
+
+            expected_str = (
+                "–"
+                if res.expected in (None, "N/A")
+                else str(res.expected)
+            )
+            rows.append(
+                (
+                    filename,
+                    part_name,
+                    format_value(res.value),
+                    expected_str,
+                    res.status,
+                    format_duration(res.execution_time),
+                )
+            )
+
+    headers = ("File", "Part", "Result", "Expected", "Status", "Time")
+    col_widths = [len(h) for h in headers]
+
+    for fname, pname, val, exp, status, dur in rows:
+        col_widths[0] = max(col_widths[0], len(fname))
+        col_widths[1] = max(col_widths[1], len(pname))
+        col_widths[2] = max(col_widths[2], len(val))
+        col_widths[3] = max(col_widths[3], len(exp))
+        col_widths[4] = max(col_widths[4], len(status.badge))
+        col_widths[5] = max(col_widths[5], len(dur))
+
+    def hline(left: str, mid: str, right: str) -> str:
+        return left + mid.join("─" * (w + 2) for w in col_widths) + right
+
+    print(f"\n{Style.BRIGHT}{Fore.CYAN}Final Summary")
+    print(f"{Fore.CYAN}{hline('┌', '┬', '┐')}")
+    header_cells = [
+        f" {Style.BRIGHT}{Fore.WHITE}{h:<{col_widths[i]}}{Style.NORMAL}{Fore.CYAN} "
+        for i, h in enumerate(headers)
+    ]
+    print(f"{Fore.CYAN}│{'│'.join(header_cells)}│")
+    print(f"{Fore.CYAN}{hline('├', '┼', '┤')}")
+
+    prev_file: str | None = None
+    for fname, pname, val, exp, status, dur in rows:
+        if prev_file is not None and fname != prev_file:
+            print(f"{Fore.LIGHTBLACK_EX}{hline('├', '┼', '┤')}")
+        prev_file = fname
+
+        val_color = (
+            Fore.RED
+            if status in (TestStatus.FAILED, TestStatus.ERROR)
+            else Fore.LIGHTBLACK_EX
+            if status in (TestStatus.EMPTY, TestStatus.NOT_APPLICABLE)
+            else Fore.GREEN
+        )
+        print(
+            f"{Fore.CYAN}│ "
+            f"{Fore.BLUE}{fname:<{col_widths[0]}}{Fore.CYAN} │ "
+            f"{Fore.YELLOW}{pname:<{col_widths[1]}}{Fore.CYAN} │ "
+            f"{val_color}{val:>{col_widths[2]}}{Fore.CYAN} │ "
+            f"{Fore.LIGHTBLACK_EX}{exp:>{col_widths[3]}}{Fore.CYAN} │ "
+            f"{status.color}{status.badge:<{col_widths[4]}}{Fore.CYAN} │ "
+            f"{Fore.MAGENTA}{dur:>{col_widths[5]}}{Fore.CYAN} │"
+        )
+
+    print(f"{Fore.CYAN}{hline('└', '┴', '┘')}")
+
+    if has_failures:
+        verdict = f"{Style.BRIGHT}{Fore.RED}✗ SOME TESTS FAILED"
+    elif passed_count > 0 and pending_count == 0:
+        verdict = f"{Style.BRIGHT}{Fore.GREEN}★ ALL TESTS PASSED!"
+    elif passed_count > 0:
+        verdict = (
+            f"{Style.BRIGHT}{Fore.GREEN}✓ {passed_count} PASSED"
+            f"{Style.NORMAL}{Fore.YELLOW}  ·  {pending_count} PENDING"
+        )
+    else:
+        verdict = f"{Style.BRIGHT}{Fore.YELLOW}… NO VERIFIED TESTS YET"
+
+    print(
+        f"  {verdict}{Style.RESET_ALL}   "
+        f"{Fore.LIGHTBLACK_EX}(Total time: {format_duration(total_elapsed)})\n"
+    )
+    return not has_failures
+
+
+# ==============================================================================
+# Runner & Validation
+# ==============================================================================
+
+def determine_status(result: PartResult, expected: Any) -> TestStatus:
+    """Validate a part's computed value against its expected solution."""
+    if result.error is not None:
+        return TestStatus.ERROR
+    if expected is None:
+        return TestStatus.NOT_APPLICABLE
+    if expected == "N/A" or result.value == "N/A":
+        return TestStatus.IN_PROGRESS
+    if str(result.value) == str(expected):
+        return TestStatus.PASSED
+    return TestStatus.FAILED
+
+
+def run_part(
+    solver: Callable[[PasswordConfig, bool], PartResult],
+    data: PasswordConfig,
+    filename: str,
+    part_num: int,
+    expected: Any,
+    verbose: bool,
+) -> PartResult:
+    """Execute a single puzzle part with timing, validation, and error handling."""
+    if verbose:
+        print_part_header(filename, part_num)
+
+    if expected is None:
+        if verbose:
+            print(f"  {Fore.LIGHTBLACK_EX}Skipped (not applicable for {filename}).")
+        return PartResult(
+            value=None,
+            execution_time=0.0,
+            status=TestStatus.NOT_APPLICABLE,
+            expected=None,
+        )
+
+    try:
+        res = solver(data, verbose)
+        res.expected = expected
+        res.status = determine_status(res, expected)
+        if res.status == TestStatus.FAILED and verbose:
+            print(
+                f"  {Fore.RED}✗ Mismatch — Expected: {expected}, Got: {res.value}"
+            )
+        return res
+    except Exception as exc:
+        if verbose:
+            print(f"  {Fore.RED}Error: {exc}")
+            traceback.print_exc()
+        return PartResult(
+            value="ERR",
+            execution_time=0.0,
+            status=TestStatus.ERROR,
+            expected=expected,
+            error=str(exc),
+        )
+
+
+def process_file(
+    filepath: Path,
+    selected_parts: tuple[int, ...],
+    verbose: bool,
+) -> dict[str, PartResult]:
+    """Read, parse, and execute selected parts on a single input file."""
+    filename = filepath.name
+    content = filepath.read_text(encoding="utf-8")
+    solutions = TEST_SOLUTIONS.get(filename, {})
+
+    if not content.strip():
+        if verbose:
+            print(
+                f"\n{Fore.LIGHTBLACK_EX}── {filename} "
+                f"(empty — paste your puzzle input here) ──"
+            )
+        return {
+            f"part{p}": PartResult(
+                value=None,
+                status=TestStatus.EMPTY,
+                expected=solutions.get(f"part{p}", "N/A"),
+            )
+            for p in selected_parts
+        }
+
+    data = parse_input(content)
+    solvers: dict[int, Callable[[PasswordConfig, bool], PartResult]] = {
+        1: part1,
+        2: part2,
+    }
+
+    file_results: dict[str, PartResult] = {}
+    for part_num in selected_parts:
+        part_key = f"part{part_num}"
+        expected = solutions.get(part_key, "N/A")
+        file_results[part_key] = run_part(
+            solvers[part_num], data, filename, part_num, expected, verbose
+        )
+    return file_results
+
+
+def discover_input_files(input_dir: Path, file_filter: str | None = None) -> list[Path]:
+    """Return input files sorted with test files first, then puzzle inputs."""
+    if not input_dir.exists():
+        raise FileNotFoundError(f"Input directory '{input_dir}' does not exist.")
+
+    def sort_key(path: Path) -> tuple[int, str]:
+        name = path.name
+        if name.startswith("test"):
+            return (0, name)
+        if name.startswith("input"):
+            return (1, name)
+        return (2, name)
+
+    files = [p for p in input_dir.iterdir() if p.is_file()]
+    if file_filter:
+        files = [p for p in files if p.name == file_filter]
+        if not files:
+            raise FileNotFoundError(
+                f"File '{file_filter}' not found in '{input_dir}'."
+            )
+    files.sort(key=sort_key)
+    return files
+
+
+# ==============================================================================
+# CLI Entry Point
+# ==============================================================================
+
+def parse_args() -> argparse.Namespace:
+    default_dir = Path(__file__).resolve().parent / "input"
+    parser = argparse.ArgumentParser(
+        description=f"Advent of Code {PUZZLE_YEAR} - Day {PUZZLE_DAY:02d}: {PUZZLE_TITLE}"
+    )
+    parser.add_argument(
+        "input_dir",
+        nargs="?",
+        default=str(default_dir),
+        help="Directory containing test_*.txt and input_*.txt files (default: ./input next to script)",
+    )
+    parser.add_argument(
+        "-f",
+        "--file",
+        dest="file_filter",
+        default=None,
+        help="Run only a specific filename inside the input directory (e.g. test_I.txt)",
+    )
+    parser.add_argument(
+        "-p",
+        "--part",
+        choices=("1", "2", "both"),
+        default="both",
+        help="Which part(s) to run (default: both)",
+    )
+    parser.add_argument(
+        "-q",
+        "--quiet",
+        action="store_true",
+        help="Show only the final summary table",
+    )
+    return parser.parse_args()
+
+
+def main() -> None:
+    args = parse_args()
+    input_dir = Path(args.input_dir)
+    selected_parts = (1, 2) if args.part == "both" else (int(args.part),)
+    verbose = not args.quiet
+
+    try:
+        files = discover_input_files(input_dir, args.file_filter)
+        if verbose:
+            print_banner(input_dir, files)
+
+        overall_start = time.perf_counter()
+        all_results: dict[str, dict[str, PartResult]] = {}
+
+        for filepath in files:
+            all_results[filepath.name] = process_file(
+                filepath, selected_parts, verbose
+            )
+
+        total_elapsed = time.perf_counter() - overall_start
+        ok = print_summary_table(all_results, total_elapsed)
+        if not ok:
+            sys.exit(1)
+
+    except Exception as exc:
+        print(f"{Fore.RED}Error: {exc}")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

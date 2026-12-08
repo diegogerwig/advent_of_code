@@ -2,7 +2,7 @@
 
 **Python 3** solutions for **Advent of Code 2026**, featuring a typed runner template, automatic test validation, and an aligned Unicode summary table with sub-millisecond timing.
 
-## Progress (`14 / 24 ★`)
+## Progress (`16 / 24 ★`)
 
 | Day | Puzzle | Status | Script |
 | :-: | :--- | :-: | :--- |
@@ -13,6 +13,7 @@
 | [05](#day-5-rhythmic-factory) | Rhythmic Factory | ★★ | [`advent_2026_05.py`](05/advent_2026_05.py) |
 | [06](#day-6-obscured-airfield) | Obscured Airfield | ★★ | [`advent_2026_06.py`](06/advent_2026_06.py) |
 | [07](#day-7-lava-flows) | Lava Flows | ★★ | [`advent_2026_07.py`](07/advent_2026_07.py) |
+| [08](#day-8-word-pass) | Word Pass | ★★ | [`advent_2026_08.py`](08/advent_2026_08.py) |
 
 ---
 
@@ -30,8 +31,8 @@ python 2026/01/advent_2026_01.py -f test_I.txt
 To fetch puzzle descriptions and personal inputs automatically (requires `AOC_SESSION` in `.env`):
 
 ```bash
-python aoc_fetch.py 8                # Fetch statement + input_I.txt for Day 8
-python aoc_fetch.py 8 --puzzle-only  # Re-read statement after unlocking Part 2
+python aoc_fetch.py 9                # Fetch statement + input_I.txt for Day 9
+python aoc_fetch.py 9 --puzzle-only  # Re-read statement after unlocking Part 2
 ```
 
 ---
@@ -208,3 +209,24 @@ With the 8-line example (`A` at `10606,13707`, `B` offset from `A`, `D` between 
   Start with all `at` coordinates and repeatedly evaluate `from` and `between` rules whose dependencies are already known until `SHOVEL` is resolved (`solve_known_locations`).
 - **Part 2 (exact sparse linear system):**
   `X` sits inside coupled equations that cannot be solved one variable at a time. Each instruction is converted into a sparse linear equation (`P = (x,y)`, `Y - X = (dx,dy)`, `2Z - X - Y = (0,0)`) and reduced with exact `Fraction` Gauss-Jordan elimination (`solve_linear_target`), avoiding `X` as a pivot until it is isolated as `1·X = (x, y)`.
+
+---
+
+## Day 8: Word Pass
+
+**Script:** [`08/advent_2026_08.py`](08/advent_2026_08.py)
+
+### Problem
+Starting from a short seed string, on each step `N = 1, 2, 3, ...`, take the `N` letters starting at the `N`-th letter (1-based), reverse them, and append them to the end of the string.
+- **Part 1:** Read `Password length` letters starting at `Password start`.
+- **Part 2:** Add `100,000,000,000,000` (`10^14`) to `Password start` and find the resulting password without building the full string.
+
+### Simple Example
+With `Seed: abcde`, `Password start: 60`, `Password length: 8`:
+- **Part 1:** **`dceacbed`** (reached in 11 steps).
+- **Part 2 (`start = 100000000000060`):** **`edebcaac`**.
+
+### Solution Approach
+- **Part 1 (direct extension):** Extend the string step by step until its length reaches `start + length - 1`.
+- **Part 2 (backward index tracing):**
+  Before step `N`, the string length is $L + \frac{N(N-1)}{2}$. For any 0-based index `idx >= L`, we compute the exact step `N` that wrote it via `math.isqrt(1 + 8 * (idx - L))`, then map `idx` back to its reversed source position `(2 * N - 2) - offset`. Each jump shrinks `idx` roughly to its square root, reaching the seed in only ~6–7 hops (`< 100 µs`).

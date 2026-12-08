@@ -6,13 +6,13 @@ Personal collection of solutions for **[Advent of Code](https://adventofcode.com
 
 | Year | Language | Days Solved | Format / Evolution | Link |
 | :-: | :--- | :-: | :--- | :--- |
-| **2026** | Python 3 | `7 / 12` *(in progress)* | Typed template (`TestStatus`, `PartResult`, `argparse`), Unicode summary table, and `aoc_fetch.py` downloader | [`2026/README.md`](2026/README.md) |
+| **2026** | Python 3 | `8 / 12` *(in progress)* | Typed template (`TestStatus`, `PartResult`, `argparse`), Unicode summary table, and `aoc_fetch.py` downloader | [`2026/README.md`](2026/README.md) |
 | **2025** | Python 3 | `12 / 12` ✅ | 12-day calendar format, `TEST_SOLUTIONS` validation, and `colorama` output | [`2025/`](2025/) |
 | **2024** | Python 3 | `25 / 25` ✅ | Full 25-day calendar completed | [`2024/`](2024/) |
 | **2023** | Python 3 | `8 / 25` | Switched to Python (`advent_2023_XX.py`) | [`2023/`](2023/) |
 | **2022** | C++ / Bash | `2 / 25` | Initial C++ solutions (`day_XXa.cpp`, `day_XXb.cpp` + `test.sh`) | [`2022/`](2022/) |
 
-**Total across the repository:** `54` days implemented across `5` editions.
+**Total across the repository:** `55` days implemented across `5` editions.
 
 ---
 
@@ -29,7 +29,7 @@ advent_of_code/
 ├── 2025/                  # Python solutions (days 01–12)
 └── 2026/                  # Python solutions (in progress) + detailed guide
     ├── README.md          # Per-day problem breakdown and solution write-ups
-    └── 01/ .. 07/
+    └── 01/ .. 08/
         ├── advent_2026_XX.py
         └── input/
             ├── test_I.txt
@@ -51,8 +51,8 @@ Verify your session and fetch any day:
 
 ```bash
 python aoc_fetch.py --check          # Verify AOC_SESSION is valid
-python aoc_fetch.py 8                # Fetch statement + input_I.txt for Day 8
-python aoc_fetch.py 8 --puzzle-only  # Re-read statement after unlocking Part 2
+python aoc_fetch.py 9                # Fetch statement + input_I.txt for Day 9
+python aoc_fetch.py 9 --puzzle-only  # Re-read statement after unlocking Part 2
 ```
 
 ### 2. Running solutions
@@ -67,7 +67,7 @@ python 2026/01/advent_2026_01.py -f test_I.txt
 
 ## Detailed Yearly History
 
-### 2026 — In Progress (`7 / 12` days · `14 ★`)
+### 2026 — In Progress (`8 / 12` days · `16 ★`)
 See [`2026/README.md`](2026/README.md) for detailed explanations of each puzzle and algorithm.
 
 | Day | Title | Script |
@@ -79,6 +79,7 @@ See [`2026/README.md`](2026/README.md) for detailed explanations of each puzzle 
 | 05 | Rhythmic Factory | [`2026/05/advent_2026_05.py`](2026/05/advent_2026_05.py) |
 | 06 | Obscured Airfield | [`2026/06/advent_2026_06.py`](2026/06/advent_2026_06.py) |
 | 07 | Lava Flows | [`2026/07/advent_2026_07.py`](2026/07/advent_2026_07.py) |
+| 08 | Word Pass | [`2026/08/advent_2026_08.py`](2026/08/advent_2026_08.py) |
 
 <details>
 <summary><strong>2025 — Completed (12 / 12 days)</strong></summary>
