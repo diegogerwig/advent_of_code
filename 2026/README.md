@@ -2,7 +2,7 @@
 
 **Python 3** solutions for **Advent of Code 2026**, featuring a typed runner template, automatic test validation, and an aligned Unicode summary table with sub-millisecond timing.
 
-## Progress (`16 / 24 ★`)
+## Progress (`18 / 24 ★`)
 
 | Day | Puzzle | Status | Script |
 | :-: | :--- | :-: | :--- |
@@ -14,6 +14,7 @@
 | [06](#day-6-obscured-airfield) | Obscured Airfield | ★★ | [`advent_2026_06.py`](06/advent_2026_06.py) |
 | [07](#day-7-lava-flows) | Lava Flows | ★★ | [`advent_2026_07.py`](07/advent_2026_07.py) |
 | [08](#day-8-word-pass) | Word Pass | ★★ | [`advent_2026_08.py`](08/advent_2026_08.py) |
+| [09](#day-9-peaceful-parlor) | Peaceful Parlor | ★★ | [`advent_2026_09.py`](09/advent_2026_09.py) |
 
 ---
 
@@ -31,8 +32,8 @@ python 2026/01/advent_2026_01.py -f test_I.txt
 To fetch puzzle descriptions and personal inputs automatically (requires `AOC_SESSION` in `.env`):
 
 ```bash
-python aoc_fetch.py 9                # Fetch statement + input_I.txt for Day 9
-python aoc_fetch.py 9 --puzzle-only  # Re-read statement after unlocking Part 2
+python aoc_fetch.py 10                # Fetch statement + input_I.txt for Day 10
+python aoc_fetch.py 10 --puzzle-only  # Re-read statement after unlocking Part 2
 ```
 
 ---
@@ -230,3 +231,22 @@ With `Seed: abcde`, `Password start: 60`, `Password length: 8`:
 - **Part 1 (direct extension):** Extend the string step by step until its length reaches `start + length - 1`.
 - **Part 2 (backward index tracing):**
   Before step `N`, the string length is $L + \frac{N(N-1)}{2}$. For any 0-based index `idx >= L`, we compute the exact step `N` that wrote it via `math.isqrt(1 + 8 * (idx - L))`, then map `idx` back to its reversed source position `(2 * N - 2) - offset`. Each jump shrinks `idx` roughly to its square root, reaching the seed in only ~6–7 hops (`< 100 µs`).
+
+---
+
+## Day 9: Peaceful Parlor
+
+**Script:** [`09/advent_2026_09.py`](09/advent_2026_09.py)
+
+### Problem
+A 2D circuit board contains obstructions (`#`), damaged traces (`.`), and 6 trace shapes (`|`, `-`, `F`, `7`, `L`, `J`), where every trace connects in **exactly 2 orthogonal directions**. Each known trace at 0-based `(r, c)` has print time `base_time * (1 + r + 1000 * c)`.
+- **Part 1:** Deduce as many damaged traces as possible using the degree-2 rule and sum the print time of all known traces.
+- **Part 2:** Every trace on the board must belong to a **single closed loop** (no smaller disconnected subloops). Fully repair all damaged traces and compute the total print time.
+
+### Simple Example
+- On the `10×10` example (`test_I.txt`), local deduction yields `1853455` µs (Part 1), and enforcing a single closed loop repairs all 77 damaged traces for `2663193` µs (Part 2).
+
+### Solution Approach
+Both parts share `deduce_board(grid, forbid_subloops=...)` over shared cell edges (`unknown`, `connected`, `blocked`):
+- **Part 1 (`forbid_subloops=False`):** Seed blocked edges from borders/`#` and known edges from undamaged tiles. Whenever a `.` cell has 2 connected edges, block the other 2; whenever it has 2 blocked edges, connect the other 2, propagating via a queue.
+- **Part 2 (`forbid_subloops=True`):** Track the opposite endpoint and length of each open trace chain. Whenever the two endpoints of the same chain are adjacent (and shorter than the total number of trace cells), block their shared edge to prevent a premature subloop. This cascades through the degree-2 rules and resolves the entire board without backtracking (`< 100 ms`).
