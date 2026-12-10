@@ -2,7 +2,7 @@
 
 **Python 3** solutions for **Advent of Code 2026**, featuring a typed runner template, automatic test validation, and an aligned Unicode summary table with sub-millisecond timing.
 
-## Progress (`18 / 24 ★`)
+## Progress (`20 / 24 ★`)
 
 | Day | Puzzle | Status | Script |
 | :-: | :--- | :-: | :--- |
@@ -15,6 +15,7 @@
 | [07](#day-7-lava-flows) | Lava Flows | ★★ | [`advent_2026_07.py`](07/advent_2026_07.py) |
 | [08](#day-8-word-pass) | Word Pass | ★★ | [`advent_2026_08.py`](08/advent_2026_08.py) |
 | [09](#day-9-peaceful-parlor) | Peaceful Parlor | ★★ | [`advent_2026_09.py`](09/advent_2026_09.py) |
+| [10](#day-10-icy-expanse) | Icy Expanse | ★★ | [`advent_2026_10.py`](10/advent_2026_10.py) |
 
 ---
 
@@ -32,8 +33,8 @@ python 2026/01/advent_2026_01.py -f test_I.txt
 To fetch puzzle descriptions and personal inputs automatically (requires `AOC_SESSION` in `.env`):
 
 ```bash
-python aoc_fetch.py 10                # Fetch statement + input_I.txt for Day 10
-python aoc_fetch.py 10 --puzzle-only  # Re-read statement after unlocking Part 2
+python aoc_fetch.py 11                # Fetch statement + input_I.txt for Day 11
+python aoc_fetch.py 11 --puzzle-only  # Re-read statement after unlocking Part 2
 ```
 
 ---
@@ -250,3 +251,22 @@ A 2D circuit board contains obstructions (`#`), damaged traces (`.`), and 6 trac
 Both parts share `deduce_board(grid, forbid_subloops=...)` over shared cell edges (`unknown`, `connected`, `blocked`):
 - **Part 1 (`forbid_subloops=False`):** Seed blocked edges from borders/`#` and known edges from undamaged tiles. Whenever a `.` cell has 2 connected edges, block the other 2; whenever it has 2 blocked edges, connect the other 2, propagating via a queue.
 - **Part 2 (`forbid_subloops=True`):** Track the opposite endpoint and length of each open trace chain. Whenever the two endpoints of the same chain are adjacent (and shorter than the total number of trace cells), block their shared edge to prevent a premature subloop. This cascades through the degree-2 rules and resolves the entire board without backtracking (`< 100 ms`).
+
+---
+
+## Day 10: Icy Expanse
+
+**Script:** [`10/advent_2026_10.py`](10/advent_2026_10.py)
+
+### Problem
+Multiple regions (separated by blank lines) each contain isolated sub-mazes of paths (`.`), crystals (`#`), robots (`@`), and shelters (`S`). For each region, find the fewest movement instructions (`U/D/L/R`) needed to place every robot into a shelter simultaneously, then multiply the region counts together.
+- **Part 1:** Each instruction targets a single robot.
+- **Part 2 (broadcast mode):** Every instruction is sent simultaneously to **all** robots in the region; each robot moves if unblocked (including out of a shelter) or stays put.
+
+### Simple Example
+- **Part 1:** `28 × 36 × 48 = 48384`.
+- **Part 2 (broadcast):** `21 × 16 × 34 = 11424`.
+
+### Solution Approach
+- **Part 1 (per-robot BFS):** Since each robot and its shelter sit in an isolated sub-maze, run BFS from every `@` to `S`, sum per region, and multiply across regions.
+- **Part 2 (A\* with `max` distance heuristic):** Precompute each sub-maze's transition table and exact BFS distance from every cell to its shelter. Run A\* over the joint robot state tuple using `h(state) = max_i dist_i[pos_i]`, which is admissible and consistent because a single broadcast step reduces any robot's distance by at most `1`.
