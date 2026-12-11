@@ -2,7 +2,7 @@
 
 **Python 3** solutions for **Advent of Code 2026**, featuring a typed runner template, automatic test validation, and an aligned Unicode summary table with sub-millisecond timing.
 
-## Progress (`20 / 24 ★`)
+## Progress (`22 / 24 ★`)
 
 | Day | Puzzle | Status | Script |
 | :-: | :--- | :-: | :--- |
@@ -16,6 +16,7 @@
 | [08](#day-8-word-pass) | Word Pass | ★★ | [`advent_2026_08.py`](08/advent_2026_08.py) |
 | [09](#day-9-peaceful-parlor) | Peaceful Parlor | ★★ | [`advent_2026_09.py`](09/advent_2026_09.py) |
 | [10](#day-10-icy-expanse) | Icy Expanse | ★★ | [`advent_2026_10.py`](10/advent_2026_10.py) |
+| [11](#day-11-sprawling-warehouse) | Sprawling Warehouse | ★★ | [`advent_2026_11.py`](11/advent_2026_11.py) |
 
 ---
 
@@ -33,8 +34,8 @@ python 2026/01/advent_2026_01.py -f test_I.txt
 To fetch puzzle descriptions and personal inputs automatically (requires `AOC_SESSION` in `.env`):
 
 ```bash
-python aoc_fetch.py 11                # Fetch statement + input_I.txt for Day 11
-python aoc_fetch.py 11 --puzzle-only  # Re-read statement after unlocking Part 2
+python aoc_fetch.py 12                # Fetch statement + input_I.txt for Day 12
+python aoc_fetch.py 12 --puzzle-only  # Re-read statement after unlocking Part 2
 ```
 
 ---
@@ -270,3 +271,25 @@ Multiple regions (separated by blank lines) each contain isolated sub-mazes of p
 ### Solution Approach
 - **Part 1 (per-robot BFS):** Since each robot and its shelter sit in an isolated sub-maze, run BFS from every `@` to `S`, sum per region, and multiply across regions.
 - **Part 2 (A\* with `max` distance heuristic):** Precompute each sub-maze's transition table and exact BFS distance from every cell to its shelter. Run A\* over the joint robot state tuple using `h(state) = max_i dist_i[pos_i]`, which is admissible and consistent because a single broadcast step reduces any robot's distance by at most `1`.
+
+---
+
+## Day 11: Sprawling Warehouse
+
+**Script:** [`11/advent_2026_11.py`](11/advent_2026_11.py)
+
+### Problem
+A single-register (`acc`) assembly program consists of two operations (`acc = acc + X` and `acc = X - acc`), each optionally guarded by `if acc < Y` or `if acc > Y`.
+- **Part 1:** Run the program starting from `acc = 2026` and report the final value.
+- **Part 2:** Count how many distinct integer inputs (including negative integers) produce final output `2026`.
+
+### Simple Example
+- **Part 1:** Starting from `2026` yields **`3545`**.
+- **Part 2:** Exactly **`40`** integer inputs (across `[412, 507]`) produce `2026`.
+
+### Solution Approach
+- **Part 1 (direct execution):** Evaluate each instruction top-to-bottom from `acc = 2026` (`run_program`).
+- **Part 2 (backward interval inversion):** Start from the single closed interval `[2026, 2026]` at the end of the program and invert each instruction in reverse (`preimage_intervals`):
+  - `acc = acc + X` shifts `[lo, hi]` to `[lo - X, hi - X]`.
+  - `acc = X - acc` reflects `[lo, hi]` to `[X - hi, X - lo]`.
+  - Conditional instructions split each interval into the unchanged branch (condition false) and the inverted branch intersected with the guard range (condition true), then sort and merge overlapping/adjacent intervals. Summing `hi - lo + 1` at the start gives the exact count in `~200–300 ms`.
