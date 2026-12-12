@@ -2,7 +2,7 @@
 
 **Python 3** solutions for **Advent of Code 2026**, featuring a typed runner template, automatic test validation, and an aligned Unicode summary table with sub-millisecond timing.
 
-## Progress (`22 / 24 ★`)
+## Progress (`24 / 24 ★` ✅)
 
 | Day | Puzzle | Status | Script |
 | :-: | :--- | :-: | :--- |
@@ -17,6 +17,7 @@
 | [09](#day-9-peaceful-parlor) | Peaceful Parlor | ★★ | [`advent_2026_09.py`](09/advent_2026_09.py) |
 | [10](#day-10-icy-expanse) | Icy Expanse | ★★ | [`advent_2026_10.py`](10/advent_2026_10.py) |
 | [11](#day-11-sprawling-warehouse) | Sprawling Warehouse | ★★ | [`advent_2026_11.py`](11/advent_2026_11.py) |
+| [12](#day-12-unfathomable-workshop) | Unfathomable Workshop | ★★ | [`advent_2026_12.py`](12/advent_2026_12.py) |
 
 ---
 
@@ -293,3 +294,25 @@ A single-register (`acc`) assembly program consists of two operations (`acc = ac
   - `acc = acc + X` shifts `[lo, hi]` to `[lo - X, hi - X]`.
   - `acc = X - acc` reflects `[lo, hi]` to `[X - hi, X - lo]`.
   - Conditional instructions split each interval into the unchanged branch (condition false) and the inverted branch intersected with the guard range (condition true), then sort and merge overlapping/adjacent intervals. Summing `hi - lo + 1` at the start gives the exact count in `~200–300 ms`.
+
+---
+
+## Day 12: Unfathomable Workshop
+
+**Script:** [`12/advent_2026_12.py`](12/advent_2026_12.py)
+
+### Problem
+A recursive workshop schematic defines room types, each having an $M \times M$ recursive template of sub-room names and an $M \times M$ mundane maze with a single doorway in the middle of each outer wall (`U, D, L, R`). Starting from a recursive deployment of room `"T"`, perform **8 recursive expansions** (9 template levels above the mundane base level) and then deploy all rooms in mundane mode.
+- **Part 1:** Find the fewest steps from any empty space in the leftmost column to any empty space in the rightmost column.
+- **Part 2:** Final day completion star (`24 / 24 ★`).
+
+### Simple Example
+With the 4-room `5×5` example:
+- `0` recursive expansions (`25×25`): **`40`** steps.
+- `8` recursive expansions (`9,765,625 × 9,765,625`): **`19472200`** steps.
+
+### Solution Approach
+Across every room type, only the 4 middle border doorways (`U, D, L, R`) can connect through to another outer border; all other border entries dead-end. By induction, at every expansion level `k = 0..9`, each room type reduces to a `4×4` pairwise shortest-path distance matrix between its 4 middle ports:
+- **Level `0` (`compute_mundane_distances`):** BFS between the 4 doorways of each mundane maze.
+- **Level `k` (`expand_room_distances`):** Dijkstra on the `M×M` template graph where traversing inside a sub-room costs its level-`(k - 1)` port-to-port distance and stepping across a shared doorway costs `1`.
+- At level `9`, `dists["T"][L][R]` gives the exact shortest path across the trillion-scale expanded map in `< 2 s`.
